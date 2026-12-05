@@ -1,0 +1,21 @@
+# Copy to docker-compose.yml and change the values.
+services:
+  jira-redmine-proxy:
+    build: .
+    ports:
+      - "127.0.0.1:8099:8099"
+    environment:
+      HOST: "0.0.0.0"  # inside the container; the port mapping below limits access to the local host
+      # Required. Comma list of Redmine host names. An empty list refuses all requests.
+      ALLOWED_REDMINE_HOSTS: "redmine.example.com"
+      # ALLOW_PRIVATE_HOSTS: "false"
+      # Write switches (default off):
+      # ALLOW_CREATE: "false"
+      # ALLOW_ASSIGNEE_CHANGE: "false"
+      # ALLOW_PRIORITY_CHANGE: "false"
+      # ALLOW_LABEL_CHANGE: "false"
+      # ALLOW_TITLE_CHANGE: "false"
+      CONFIG_FILE: /config/config.yaml
+    volumes:
+      - ./config.example.yaml:/config/config.yaml:ro
+    restart: unless-stopped

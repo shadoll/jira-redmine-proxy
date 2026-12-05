@@ -1,0 +1,22 @@
+# Status category table. Closed Redmine statuses are always "done".
+# Allowed values here: new, indeterminate. Names are not case sensitive.
+default_status_category: new
+status_categories:
+  "In Progress": indeterminate
+  "Resolved": indeterminate
+  "Feedback": indeterminate
+
+# Cache for data that changes rarely (environment variables CACHE_* have priority).
+cache:
+  enabled: true
+  max_entries: 500
+  ttl_seconds:
+    lookups: 300  # projects, statuses, priorities, trackers, versions
+    users: 120    # current user, project members
+
+# Format of the Jira issue key. Environment variables KEY_MODE and KEY_PREFIX have priority.
+#   project: <PROJECT-IDENTIFIER>-<id>, for example PROJ-48213 (default)
+#   prefix:  <key_prefix>-<id>, for example RM-48213. The number is the only identity.
+#   id:      <id>, for example 48213 (experiment: a client can reject a key without a prefix)
+key_mode: project
+key_prefix: RM  # must match [A-Z][A-Z0-9_]*
