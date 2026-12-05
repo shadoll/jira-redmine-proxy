@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -e '.[dev]'
+      - name: Tests
+        run: python -m pytest -q
+
+  chart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Lint
+        run: helm lint charts/jira-redmine-proxy --set 'proxy.allowedRedmineHosts={redmine.example.com}'
+      - name: Render
+        run: |
+          helm template t charts/jira-redmine-proxy \
+            --set 'proxy.allowedRedmineHosts={redmine.example.com}' \
+            --set ingress.enabled=true --set autoscaling.enabled=true --set podDisruptionBudget.enabled=true > /dev/null
+      - name: Empty host list must fail
+        run: |
+          if helm template t charts/jira-redmine-proxy > /dev/null 2>&1; then
+            echo "The chart rendered with an empty host list." && exit 1
+          fi
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: jira-redmine-proxy:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test
+        run: |
+          docker run -d --name jrp --read-only -p 8099:8099 -e ALLOWED_REDMINE_HOSTS=redmine.example.com jira-redmine-proxy:ci
+          for _ in $(seq 1 20); do curl -fsS http://127.0.0.1:8099/healthz && exit 0; sleep 1; done
+          docker logs jrp; exit 1

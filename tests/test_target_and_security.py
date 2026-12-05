@@ -104,4 +104,8 @@ def test_unknown_path_and_endpoint(proxy):
 
 
 def test_healthz(proxy):
-    assert proxy.client.get("/healthz").json()["status"] == "ok"
+    from jira_redmine_proxy import __version__
+
+    body = proxy.client.get("/healthz").json()
+    assert body["status"] == "ok"
+    assert body["version"] == __version__ != "0.0.0"

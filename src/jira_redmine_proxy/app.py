@@ -15,7 +15,7 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 
-from . import mapping, search
+from . import __version__, mapping, search
 from .cache import TtlCache
 from .config import Settings
 from .errors import ProxyError
@@ -445,7 +445,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
 
     @app.get("/healthz")
     async def healthz() -> dict:
-        return {"status": "ok", "allowedHostsConfigured": bool(settings.allowed_hosts), "cache": cache.stats()}
+        return {"status": "ok", "version": __version__, "allowedHostsConfigured": bool(settings.allowed_hosts), "cache": cache.stats()}
 
     @app.get("/{full_path:path}/browse/{key}", include_in_schema=False)
     async def browse(full_path: str, key: str) -> Response:

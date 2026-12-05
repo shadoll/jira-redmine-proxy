@@ -1,0 +1,124 @@
+replicaCount: 1
+
+image:
+  repository: ghcr.io/shadoll/jira-redmine-proxy
+  # Empty: the chart appVersion is used.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# Proxy settings. Each value goes to the environment variable in the comment. See README.md, "Configuration".
+proxy:
+  # ALLOWED_REDMINE_HOSTS. Required: the chart refuses to render with an empty list.
+  # "*.example.com" matches sub-domains.
+  allowedRedmineHosts: []
+  # - redmine.example.com
+  allowPrivateHosts: false     # ALLOW_PRIVATE_HOSTS
+  writes:
+    create: false              # ALLOW_CREATE
+    assigneeChange: false      # ALLOW_ASSIGNEE_CHANGE
+    priorityChange: false      # ALLOW_PRIORITY_CHANGE
+    labelChange: false         # ALLOW_LABEL_CHANGE
+    titleChange: false         # ALLOW_TITLE_CHANGE
+  sprintFromVersions: true     # SPRINT_FROM_VERSIONS
+  keyMode: project             # KEY_MODE: project, prefix or id
+  keyPrefix: RM                # KEY_PREFIX
+  redmineTimeout: 30           # REDMINE_TIMEOUT, seconds
+  logLevel: INFO               # LOG_LEVEL
+  cache:
+    enabled: true              # CACHE_ENABLED
+    ttlSeconds: 300            # CACHE_TTL_SECONDS
+    usersTtlSeconds: 120       # CACHE_USERS_TTL_SECONDS
+    maxEntries: 500            # CACHE_MAX_ENTRIES
+
+# Content of the YAML file (CONFIG_FILE). It is stored in a ConfigMap. Set to {} for no file.
+# Environment variables above have priority over the same keys in this file.
+configFile:
+  default_status_category: new
+  status_categories:
+    "In Progress": indeterminate
+    "Resolved": indeterminate
+    "Feedback": indeterminate
+
+# More environment variables, for example:
+# - name: EXTRA
+#   value: "1"
+extraEnv: []
+
+serviceAccount:
+  create: true
+  automount: false
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+service:
+  type: ClusterIP
+  port: 8099
+
+# The client sends the Redmine API key in the Authorization header. Use TLS on the ingress.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: jira-proxy.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  # - secretName: jira-proxy-tls
+  #   hosts:
+  #     - jira-proxy.example.com
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: http
+  periodSeconds: 20
+readinessProbe:
+  httpGet:
+    path: /healthz
+    port: http
+  periodSeconds: 10
+
+# The cache is in memory for each pod. More replicas give more cache misses, not wrong data.
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 80
+
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

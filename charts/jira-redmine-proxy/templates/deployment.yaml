@@ -1,0 +1,132 @@
+{{- if not .Values.proxy.allowedRedmineHosts }}
+{{- fail "proxy.allowedRedmineHosts is empty. The proxy refuses all requests without it. Set at least one Redmine host." }}
+{{- end }}
+{{- $p := .Values.proxy }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "jrp.fullname" . }}
+  labels:
+    {{- include "jrp.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "jrp.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        {{- if .Values.configFile }}
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- end }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "jrp.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "jrp.serviceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automount }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: proxy
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8099
+              protocol: TCP
+          env:
+            - name: HOST
+              value: "0.0.0.0"
+            - name: PORT
+              value: "8099"
+            - name: ALLOWED_REDMINE_HOSTS
+              value: {{ join "," $p.allowedRedmineHosts | quote }}
+            - name: ALLOW_PRIVATE_HOSTS
+              value: {{ $p.allowPrivateHosts | quote }}
+            - name: ALLOW_CREATE
+              value: {{ $p.writes.create | quote }}
+            - name: ALLOW_ASSIGNEE_CHANGE
+              value: {{ $p.writes.assigneeChange | quote }}
+            - name: ALLOW_PRIORITY_CHANGE
+              value: {{ $p.writes.priorityChange | quote }}
+            - name: ALLOW_LABEL_CHANGE
+              value: {{ $p.writes.labelChange | quote }}
+            - name: ALLOW_TITLE_CHANGE
+              value: {{ $p.writes.titleChange | quote }}
+            - name: SPRINT_FROM_VERSIONS
+              value: {{ $p.sprintFromVersions | quote }}
+            - name: KEY_MODE
+              value: {{ $p.keyMode | quote }}
+            - name: KEY_PREFIX
+              value: {{ $p.keyPrefix | quote }}
+            - name: REDMINE_TIMEOUT
+              value: {{ $p.redmineTimeout | quote }}
+            - name: LOG_LEVEL
+              value: {{ $p.logLevel | quote }}
+            - name: CACHE_ENABLED
+              value: {{ $p.cache.enabled | quote }}
+            - name: CACHE_TTL_SECONDS
+              value: {{ $p.cache.ttlSeconds | quote }}
+            - name: CACHE_USERS_TTL_SECONDS
+              value: {{ $p.cache.usersTtlSeconds | quote }}
+            - name: CACHE_MAX_ENTRIES
+              value: {{ $p.cache.maxEntries | quote }}
+            {{- if .Values.configFile }}
+            - name: CONFIG_FILE
+              value: /config/config.yaml
+            {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- with .Values.livenessProbe }}
+          livenessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.readinessProbe }}
+          readinessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            {{- if .Values.configFile }}
+            - name: config
+              mountPath: /config
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        {{- if .Values.configFile }}
+        - name: config
+          configMap:
+            name: {{ include "jrp.fullname" . }}
+        {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

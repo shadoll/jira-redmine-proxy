@@ -1,0 +1,17 @@
+jira-redmine-proxy {{ .Chart.AppVersion }} is installed.
+
+Allowed Redmine hosts: {{ join ", " .Values.proxy.allowedRedmineHosts }}
+
+{{- if .Values.ingress.enabled }}
+Client base URL (Jira mode "Self-hosted"):
+{{- range .Values.ingress.hosts }}
+  http{{ if $.Values.ingress.tls }}s{{ end }}://{{ .host }}/https://{{ index $.Values.proxy.allowedRedmineHosts 0 }}
+{{- end }}
+{{- else }}
+Test from your computer:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "jrp.fullname" . }} 8099:{{ .Values.service.port }}
+  curl http://127.0.0.1:8099/healthz
+Client base URL: http://127.0.0.1:8099/https://{{ index .Values.proxy.allowedRedmineHosts 0 }}
+{{- end }}
+
+The client token is the Redmine API key. Use TLS between the client and the proxy.

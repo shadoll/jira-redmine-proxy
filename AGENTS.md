@@ -31,6 +31,9 @@ Run Python only in `.venv` or in the container. Do not call a real Redmine in te
 | `tests/` | `fake_redmine.py` (test double), contract tests, security tests, JQL tests. |
 | `docs/spec.md` | Endpoint map, JQL subset, errors. Keep it in line with the code. |
 | `docs/orca-jira-endpoints.md`, `tools/mock_jira_server.py` | Reference: the calls that Orca sends. |
+| `charts/jira-redmine-proxy/` | Helm chart. `proxy.*` values map to the environment variables. |
+| `tools/bump_version.py` | Writes the version to `pyproject.toml` and `Chart.yaml`. CI uses it. |
+| `.github/workflows/` | `ci.yml` (tests, chart lint, image build), `release.yml` (version, image, chart, tag). |
 
 ## Rules
 
@@ -49,3 +52,7 @@ Run Python only in `.venv` or in the container. Do not call a real Redmine in te
    `tests/test_contract_orca.py`. If tests did not run, say so.
 8. **No attribution.** Do not write the name of a tool, model or AI provider in commits, docs or comments.
 9. **Git.** Do not commit or push without the approval of the owner.
+10. **Version.** `pyproject.toml` is the source of the version. The chart `version` and `appVersion` are always equal
+    to it. CI changes them. Change them by hand only with `tools/bump_version.py set X.Y.Z`.
+11. **Config and chart.** A new environment variable needs a value in `charts/jira-redmine-proxy/values.yaml` and in
+    the Deployment template.

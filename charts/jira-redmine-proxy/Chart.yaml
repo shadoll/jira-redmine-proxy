@@ -1,0 +1,14 @@
+apiVersion: v2
+name: jira-redmine-proxy
+description: Jira Server REST API v2 facade that translates calls to the Redmine REST API
+type: application
+# CI writes "version" and "appVersion" (tools/bump_version.py). Both are equal to the application version.
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/shadoll/jira-redmine-proxy
+sources:
+  - https://github.com/shadoll/jira-redmine-proxy
+keywords:
+  - jira
+  - redmine
+  - proxy

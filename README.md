@@ -28,6 +28,7 @@ Orca  --Jira API v2-->  jira-redmine-proxy  --Redmine REST-->  Redmine
    ```
 
    Or use Docker: copy `docker-compose.example.yml` to `docker-compose.yml`, edit it, and run `docker compose up -d`.
+   A ready image is `ghcr.io/shadoll/jira-redmine-proxy:<version>`. For Kubernetes, see "Kubernetes (Helm)".
 3. In the client, use the Jira mode "Self-hosted". Set the base URL to:
 
    ```
@@ -132,6 +133,45 @@ return empty lists. JQL parentheses, `AND`, `NOT` for one clause, and `OR` on on
   and the proxy.
 - Known limit: the address check resolves the host name before the call. A DNS change between the check and the
   call is not prevented.
+
+## Kubernetes (Helm)
+
+The chart is in `charts/jira-redmine-proxy` and in the registry `oci://ghcr.io/shadoll/charts`.
+
+```sh
+helm install jira-redmine-proxy oci://ghcr.io/shadoll/charts/jira-redmine-proxy \
+  --version <version> \
+  --set 'proxy.allowedRedmineHosts={redmine.example.com}'
+```
+
+- `proxy.*` values set the environment variables of "Configuration". `configFile` is the YAML file (a ConfigMap).
+- `proxy.allowedRedmineHosts` is required. With an empty list the chart does not render.
+- The pod runs as UID 10001 with a read-only root file system and no capabilities.
+- The client sends the Redmine API key in the `Authorization` header. Use TLS on the ingress (`ingress.tls`).
+- The cache is in memory for each pod. More replicas give more cache misses, not wrong data.
+
+See `charts/jira-redmine-proxy/values.yaml` for all values.
+
+## Release
+
+GitHub Actions do the release (`.github/workflows/release.yml`). A pull request runs `ci.yml`: tests, chart lint and
+an image build with a smoke test.
+
+Each push to `main` (not only docs) makes a release:
+
+1. CI runs the tests.
+2. The version is set:
+   - if tag `v<version in pyproject.toml>` does not exist, that version is released (set a minor or major version by hand);
+   - if the tag exists, the patch version is increased;
+   - a manual run ("Run workflow") can select `patch`, `minor` or `major`.
+3. `tools/bump_version.py` writes the version to `pyproject.toml` and to `Chart.yaml` (`version` and `appVersion`).
+4. The image is built for `linux/amd64` and `linux/arm64` and pushed to `ghcr.io/shadoll/jira-redmine-proxy` with the
+   tags `<version>`, `<major>.<minor>`, `latest` and `sha-<commit>`.
+5. The chart is pushed to `oci://ghcr.io/shadoll/charts`.
+6. The commit `Release v<version> [skip ci]` and the tag `v<version>` are pushed to `main`.
+7. A GitHub release is made with the chart package.
+
+`GET /healthz` shows the running version.
 
 ## Development
 
